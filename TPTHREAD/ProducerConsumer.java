@@ -3,7 +3,7 @@ package TPTHREAD;
 // wuth anonymous class inside the main 
 
 public class ProducerConsumer {
-    public static void main(String[] args){
+    public static void main(String[] args) throws InterruptedException{
         Thread producer, consumer ;
 		
 		producer = new Thread() {
@@ -34,13 +34,15 @@ public class ProducerConsumer {
 		producer.setPriority(Thread.MIN_PRIORITY);
 		consumer.setPriority(Thread.MAX_PRIORITY);
 		
-		// producer.start();
+		producer.start();
+        
+        producer.join();  // attend la fin du producer
 		consumer.start();
         
-		
+		/* 
 		System.out.println("====MAIN===1");
 		System.out.println("====MAIN===2");
-		System.out.println("====MAIN===3");
+		System.out.println("====MAIN===3");*/
 		
 		
 	}

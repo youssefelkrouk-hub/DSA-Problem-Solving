@@ -1,0 +1,91 @@
+==================================================
+TIPS : setPriority(), Thread.yield() et join()
+==================================================
+
+
+__________setPriority() :
+
+1. Ce que c'est
+   - setPriority(int) donne une priorite de 1 a 10 a un thread :
+     MIN_PRIORITY = 1, NORM_PRIORITY = 5 (par defaut), MAX_PRIORITY = 10.
+   - C'est une indication (un hint) donnee a l'ordonnanceur (scheduler),
+     pas un ordre.
+
+2. Ce que ca peut faire
+   - Quand plusieurs threads se disputent le meme coeur CPU, un thread de
+     priorite plus haute a plus de chances d'etre choisi.
+   - Ca influence la probabilite, jamais le resultat exact.
+
+3. Pourquoi ca ne garantit rien
+   - La priorite depend de l'OS : elle peut etre respectee, reduite ou ignoree.
+   - Sur un CPU multi-coeur, deux threads s'executent en meme temps, donc la
+     priorite ne change rien.
+   - start() ne demarre pas le thread immediatement : le moment reel depend
+     de l'ordonnanceur.
+
+
+__________Thread.yield() :
+
+1. Ce que c'est
+   - Methode statique qui agit sur le thread courant.
+   - Elle propose a l'ordonnanceur de laisser le CPU a un autre thread.
+     C'est une suggestion : il peut l'ignorer.
+
+2. Ce que ca fait
+   - Le thread reste executable (il n'est ni endormi ni bloque) et peut etre
+     relance tout de suite.
+   - Il ne libere pas les verrous synchronized qu'il detient.
+
+3. Ce que ca ne garantit pas
+   - Aucun ordre d'execution : le meme thread peut reprendre la main
+     immediatement.
+   - Aucune duree d'attente (contrairement a sleep()).
+
+4. Dans notre experience
+   - Le yield() du consumer a ralenti son affichage, ce qui a laisse main
+     avancer : d'ou l'entrelacement main / consumer.
+   - Le resultat reste non deterministe.
+
+
+__________join() :
+
+1. Ce que c'est
+   - t.join() fait attendre le thread courant jusqu'a ce que le thread t
+     soit termine.
+
+2. Ce que ca garantit
+   - Un ordre deterministe : tout ce que fait t est termine avant la suite
+     du code.
+   - C'est le seul des trois outils qui garantit un ordre.
+
+3. Points d'attention
+   - Il leve une InterruptedException : il faut un try/catch ou un throws.
+   - Il faut l'appeler apres start().
+   - join(ms) attend au maximum ms millisecondes.
+   - Avec plusieurs threads, il faut un join() pour chacun.
+
+4. Exemple
+
+   consumer.start();
+   consumer.join();                      // main attend la fin du consumer
+   System.out.println("====MAIN===");    // toujours apres "consumer 3"
+
+
+__________Comparaison :
+
+   Outil           | Role                              | Garantit un ordre ?
+   ----------------|-----------------------------------|--------------------
+   setPriority()   | Suggere une priorite              | Non
+   yield()         | Propose de ceder le CPU           | Non
+   join()          | Attend la fin d'un autre thread   | Oui
+
+
+__________A retenir :
+
+   setPriority() et yield() ne sont que des suggestions a l'ordonnanceur :
+   ils influencent la probabilite d'execution mais ne rendent jamais le
+   resultat deterministe. Pour imposer un ordre, on utilise join() ou une
+   synchronisation (wait()/notify(), BlockingQueue). 
+
+   Le résultat ne dépend ni de l'ordre de start(), ni de la priorité, ni de yield() : 
+   l'exécution est non déterministe
